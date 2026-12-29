@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Running With the Bulls</title>
+<style>
+:root{--bg:#f6f6f3;--card:#fff;--ink:#191a18;--soft:#5d605a;--line:#dedfd9;--accent:#1f5f46;--on:#fff;--good:#1a7045;--bad:#b3261e;--warn:#8a5300;--track:#e6e7e1}
+@media(prefers-color-scheme:dark){:root{--bg:#141513;--card:#1d1f1c;--ink:#eeefea;--soft:#a4a89f;--line:#33362f;--accent:#7cc7a2;--on:#10150f;--good:#6fcf97;--bad:#ff8a80;--warn:#f0b35a;--track:#30332d}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:1000px;margin:auto;padding:16px}
+header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:12px}
+h1{font-size:1.15rem;margin:0 auto 0 0}h2{font-size:1.05rem;margin:0 0 10px}h3{font-size:1rem;margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+.soft{color:var(--soft)}.small{font-size:.875rem}.good{color:var(--good)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+button{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.main{background:var(--accent);border-color:var(--accent);color:var(--on)}button.stop{border-color:var(--bad);color:var(--bad)}
+button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input,select,textarea{font:inherit;width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+input[type=checkbox]{width:20px;min-height:20px;height:20px;flex:none}
+nav{display:flex;gap:4px;margin-bottom:14px;border-bottom:1px solid var(--line)}
+nav button{border:0;background:none;border-radius:0;color:var(--soft);padding:8px 12px}
+nav button[aria-current=page]{color:var(--ink);box-shadow:inset 0 -3px var(--accent)}
+.mode{font-weight:700;padding:3px 10px;border-radius:6px;border:1px solid var(--line)}.mode.live{background:var(--bad);color:var(--card);border-color:var(--bad)}
+.big{font-size:2.2rem;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.top{display:grid;grid-template-columns:1.1fr 1fr;gap:20px}
+.meter{margin-bottom:12px}.meter div:first-child{display:flex;justify-content:space-between;gap:8px}
+.track{height:8px;border-radius:4px;background:var(--track);overflow:hidden}.track i{display:block;height:100%;background:var(--accent)}.track i.bad{background:var(--bad)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pos{padding:12px 0;border-top:1px solid var(--line)}.pos:first-of-type{border:0;padding-top:0}
+.pos .head{display:flex;justify-content:space-between;gap:12px;font-weight:600}
+#feed{max-height:420px;overflow:auto}#feed p{margin:0;padding:8px 0;border-top:1px solid var(--line)}#feed p:first-child{border:0}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}label{display:block;font-weight:600}label .small{display:block;font-weight:400}
+label.check{display:flex;gap:10px;align-items:center;font-weight:400}
+.step{display:grid;grid-template-columns:32px 1fr;gap:12px;padding:16px 0;border-top:1px solid var(--line)}.step:first-of-type{border:0}
+.num{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-weight:700}.done .num{background:var(--good);border-color:var(--good);color:var(--card)}
+code{display:block;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;overflow-x:auto;white-space:pre;font-size:.9rem;margin:6px 0}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:8px 8px 8px 0;border-top:1px solid var(--line)}th{border:0;color:var(--soft);font-weight:500;font-size:.875rem}
+.scroll{overflow-x:auto}ol,ul{margin:6px 0;padding-left:20px}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);max-width:460px;padding:20px}dialog::backdrop{background:#0008}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;max-width:90vw}
+@media(max-width:680px){.top,.fields{grid-template-columns:1fr}header .row{width:100%}header .row button{flex:1}}
+</style>
+<main id="login" hidden>
+  <form class="card" style="max-width:420px;margin:12vh auto" id="loginform">
+    <h1 id="logintitle"></h1><p class="soft" id="logintext"></p>
+    <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
+    <p class="bad" id="loginerr" role="alert"></p><button class="main">Continue</button>
+  </form>
+</main>
+<main id="app" hidden>
+  <header><h1>Running With the Bulls</h1><span class="mode" id="mode"></span>
+    <div class="row"><button class="main" id="run"></button><button class="stop" id="sell">Sell everything</button></div></header>
+  <nav><button data-tab="home">Today</button><button data-tab="setup">Setup</button><button data-tab="settings">Limits</button><button data-tab="history">Results</button></nav>
+  <p class="card bad" id="error" role="alert" hidden></p>
+
+  <section id="home">
+    <div class="card top"><div><div class="soft">Profit or loss today</div><div class="big" id="pnl"></div>
+      <p id="state"></p><p class="soft small" id="modeline"></p></div>
+      <div><div class="meter"><div><span>Loss limit used today</span><span id="losst"></span></div><div class="track"><i id="lossb"></i></div></div>
+      <div class="meter"><div><span>Loss limit used this week</span><span id="weekt"></span></div><div class="track"><i id="weekb"></i></div></div>
+      <div class="meter"><div><span>Money in use</span><span id="uset"></span></div><div class="track"><i id="useb"></i></div></div>
+      <div class="meter"><div><span>Trades today</span><span id="tradet"></span></div><div class="track"><i id="tradeb"></i></div></div></div></div>
+    <div class="card"><h2>Stocks you hold now</h2><div id="positions"></div></div>
+    <div class="card" id="viewcard" hidden><h2>Claude's morning research</h2><p id="view"></p><div class="scroll"><table id="stocks"></table></div></div>
+    <div class="card"><h2>What's happening</h2><div id="feed"></div></div>
+  </section>
+
+  <section id="setup" hidden><div class="card"><h2>Get set up</h2><p class="soft">Do this on a computer. Robinhood won't open an agentic account from a phone.</p>
+    <div class="step" id="s1"><div class="num">1</div><div><h3>Connect Claude</h3><p>In the terminal, in this app's folder, run:</p>
+      <code>docker compose exec app claude auth login</code><p>Open the link it prints, sign in with your Claude Pro account and paste the code back into the terminal.</p>
+      <p class="small" id="claudestate"></p><button data-check>Check again</button></div></div>
+    <div class="step" id="s2"><div class="num">2</div><div><h3>Connect Robinhood</h3><p>You sign in on Robinhood's own page. This app never sees your password.</p>
+      <ol><li>Press the button. Robinhood opens in a new tab.</li><li>Sign in and approve the connection.</li><li>When Robinhood offers to open an agentic account, say yes. It's a separate account, so the app can't trade in your main one.</li></ol>
+      <div class="row"><button class="main" id="connect">Connect Robinhood</button><button id="disconnect" hidden>Disconnect</button><button data-check>Check again</button></div>
+      <p class="small" id="rhstate"></p>
+      <details><summary>The last page wouldn't load?</summary><p>That happens when the app runs on another computer. Copy the full address from that page (it starts with http://127.0.0.1) and paste it here.</p>
+        <div class="row"><input id="pasted" aria-label="Address from the page that wouldn't load" style="flex:1"><button id="paste">Finish</button></div></details></div></div>
+    <div class="step" id="s3"><div class="num">3</div><div><h3>Choose your limits</h3><p>How much it may trade with, and how much it may lose in a day.</p><button data-go="settings">Open limits</button></div></div>
+    <div class="step" id="s4"><div class="num">4</div><div><h3>Practice with real prices and pretend money</h3><p id="papertext"></p><div class="row"><button id="topaper">Switch to practice</button><button id="todemo">Back to demo</button></div></div></div>
+    <div class="step" id="s5"><div class="num">5</div><div><h3>Trade real money</h3><p>In the Robinhood app, move only what you could afford to lose into the agentic account. In that account's settings, leave trade approvals off, or orders will wait for your tap and expire.</p>
+      <ul id="blockers" class="warn"></ul><button id="tolive" class="stop">Switch to real money</button></div></div></div></section>
+
+  <section id="settings" hidden><form class="card" id="form"><h2>Your limits</h2><p class="soft">The app enforces these itself. Claude can't change or go around them.</p><div class="fields">
+    <label>Trading budget ($)<span class="small soft">The most invested at one time</span><input name="trading_budget" type="number" step="any" required></label>
+    <label>Daily loss limit ($)<span class="small soft">Sells everything and stops for the day</span><input name="daily_loss_limit" type="number" step="any" required></label>
+    <label>Weekly loss limit ($)<span class="small soft">Stops until next week</span><input name="weekly_loss_limit" type="number" step="any" required></label>
+    <label>Most in one stock ($)<span class="small soft">Stocks priced above this are skipped</span><input name="max_position" type="number" step="any" required></label>
+    <label>Risk per trade ($)<span class="small soft">Planned loss if a trade hits its safety stop</span><input name="risk_per_trade" type="number" step="any" required></label>
+    <label>Stocks held at once<span class="small soft">1 to 20</span><input name="max_open_positions" type="number" required></label>
+    <label>Trades per day<span class="small soft">1 to 50</span><input name="max_trades_per_day" type="number" required></label>
+    <label>Practice days before real money<span class="small soft">FriesTrader recommends at least 10</span><input name="paper_days_before_live" type="number" required></label></div>
+    <p class="warn small">In a sudden price drop a sale can happen below the safety stop, so a loss can end up larger than these limits.</p>
+    <details><summary>More options</summary><div class="fields" style="margin-top:14px">
+    <label>Claude model<span class="small soft">Opus is the strongest and uses your plan fastest</span><select name="ai_model"><option value="opus">Opus</option><option value="sonnet">Sonnet</option><option value="haiku">Haiku</option></select></label>
+    <label>Claude requests per day<span class="small soft">Each trade decision takes four</span><input name="max_ai_calls_per_day" type="number" required></label>
+    <label class="check"><input type="checkbox" name="use_opening_range">Buy breakouts from the first five minutes</label>
+    <label class="check"><input type="checkbox" name="use_vwap_pullback">Buy dips in strong stocks</label>
+    <label class="check"><input type="checkbox" name="require_market_uptrend">Only buy when the S&amp;P 500 is strong that day</label>
+    <label class="check"><input type="checkbox" name="avoid_wash_sales">Don't rebuy a stock for 30 days after a loss (tax)</label></div>
+    <label style="margin-top:14px">Stocks to watch<textarea name="watchlist" rows="4"></textarea></label></details>
+    <p class="bad" id="formerr" role="alert"></p><button class="main">Save limits</button></form></section>
+
+  <section id="history" hidden><div class="card"><h2>Results so far</h2><p id="record"></p><div class="scroll"><table id="trades"></table></div></div>
+    <div class="card" id="lessoncard" hidden><h2>What Claude has learned</h2><ul id="lessons"></ul></div></section>
+</main>
+<dialog id="ask"><form method="dialog"><h2 id="askt"></h2><p id="askp"></p><div id="askbox" hidden><label for="asktext">Type TRADE REAL MONEY</label><input id="asktext" autocomplete="off"></div>
+  <div class="row" style="margin-top:14px"><button value="no">Cancel</button><button value="yes" class="stop" id="askyes"></button></div></form></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+const $=id=>document.getElementById(id);let S=null,formLoaded=false;
+const usd=n=>(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const cls=n=>n>0?'good':n<0?'bad':'';
+const NAMES={opening_range:'Opening breakout',vwap_pullback:'Dip in a strong stock'};
+function el(tag,text,c){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(c)e.className=c;return e}
+function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').hidden=true,5000)}
+async function api(path,body){const r=await fetch(path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const d=await r.json().catch(()=>({}));if(r.status===401){start();throw Error('Sign in first')}if(!r.ok)throw Error(typeof d.detail==='string'?d.detail:'Something went wrong');return d}
+async function act(btn,fn){btn.disabled=true;try{await fn();await refresh()}catch(e){toast(e.message)}finally{btn.disabled=false}}
+function ask(title,text,yes,typed){$('askt').textContent=title;$('askp').textContent=text;$('askyes').textContent=yes;$('askbox').hidden=!typed;$('asktext').value='';
+  $('ask').returnValue='no';$('ask').showModal();return new Promise(r=>$('ask').addEventListener('close',()=>r($('ask').returnValue==='yes'),{once:true}))}
+function tab(name){for(const s of ['home','setup','settings','history'])$(s).hidden=s!==name;document.querySelectorAll('nav button').forEach(b=>b.dataset.tab===name?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))}
+function meter(id,used,max,label,danger){$(id+'t').textContent=label;const p=Math.max(0,Math.min(100,used/max*100));$(id+'b').style.width=p+'%';$(id+'b').className=danger&&p>=75?'bad':''}
+function when(t){return new Date(t).toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}
+function table(node,heads,rows){node.replaceChildren();const h=el('tr');heads.forEach(x=>h.append(el('th',x)));node.append(h);rows.forEach(r=>{const tr=el('tr');r.forEach(c=>tr.append(c instanceof Node?c:el('td',c)));node.append(tr)})}
+function stateText(d){if(d.mode!=='demo'&&!(d.robinhood.connected&&d.claude.ok))return'Finish Setup to begin.';
+  if(!d.running)return d.positions.length?'Paused. Still looking after what you hold.':'Paused. Press Start when you’re ready.';
+  if(d.halted)return'Stopped for today: loss limit reached.';
+  if(d.working_on==='research')return'Claude is doing the morning research.';if(d.working_on==='setups')return'Claude is judging possible trades.';if(d.working_on==='review')return'Claude is checking your open positions.';
+  if(!d.market_open)return'Running. The market is closed right now.';return d.blocked?'Running. '+d.blocked+'.':'Running. Looking for good trades.'}
+function draw(d){S=d;const s=d.settings,live=d.mode==='live';
+  $('mode').textContent={demo:'Demo',paper:'Practice',live:'Real money'}[d.mode];$('mode').className='mode '+d.mode;
+  $('run').textContent=d.running?'Pause':'Start';$('error').hidden=!d.error;$('error').textContent=d.error||'';
+  $('pnl').textContent=(d.day_pnl>0?'+':'')+usd(d.day_pnl);$('pnl').className='big '+cls(d.day_pnl);$('state').textContent=stateText(d);
+  $('modeline').textContent={demo:'Made-up prices at high speed. Results here mean nothing.',paper:'Real prices, pretend money.',live:'Real money'+(d.robinhood.account?' in account ending '+d.robinhood.account.last4+', worth '+usd(d.robinhood.account.value):'')}[d.mode]+' Market time: '+when(d.now)+'.';
+  meter('loss',-d.day_pnl,s.daily_loss_limit,usd(Math.max(0,-d.day_pnl))+' of '+usd(s.daily_loss_limit),true);
+  meter('week',-d.week_pnl,s.weekly_loss_limit,usd(Math.max(0,-d.week_pnl))+' of '+usd(s.weekly_loss_limit),true);
+  meter('use',d.in_use,s.trading_budget,usd(d.in_use)+' of '+usd(s.trading_budget));meter('trade',d.trades_today,s.max_trades_per_day,d.trades_today+' of '+s.max_trades_per_day);
+  $('positions').replaceChildren(...(d.positions.length?d.positions.map(p=>{const x=el('div',null,'pos'),h=el('div',null,'head');h.append(el('span',p.qty+' '+p.symbol),el('span',(p.pnl>0?'+':'')+usd(p.pnl),cls(p.pnl)));x.append(h);
+    x.append(el('div',p.entry?`Bought at ${usd(p.entry)}, now ${usd(p.mark)}. Safety stop ${usd(p.stop)}, target ${usd(p.target)}.`:'Buying now.','small'));
+    if(p.entry&&!p.protected)x.append(el('div',p.state==='closing'?'Selling now.':'Setting the safety stop.','small warn'));if(p.reason)x.append(el('div',p.reason,'small soft'));return x}):[el('p','Nothing right now.','soft')]));
+  const r=d.research;$('viewcard').hidden=!r||d.mode==='demo';if(r){$('view').textContent=r.market.summary;table($('stocks'),['Stock','View','Confidence','Why'],r.stocks.map(x=>[x.symbol,x.direction==='long'?'Could buy':'Avoid',x.conviction,x.thesis]))}
+  $('feed').replaceChildren(...(d.events.length?d.events.map(e=>{const p=el('p');p.append(el('span',when(e.at)+'  ','small soft'),el('span',e.message,{win:'good',loss:'bad',error:'bad',warn:'warn'}[e.kind]||''));return p}):[el('p','Nothing yet. Press Start.','soft')]));
+  const done=(id,on)=>$(id).classList.toggle('done',on);done('s1',d.claude.ok);done('s2',!!d.robinhood.account);done('s3',!!localStorage.limits);done('s4',d.paper_days>=s.paper_days_before_live);done('s5',live);
+  $('claudestate').textContent=d.claude.ok?'Connected.'+(d.claude.ends?' Sign in again before '+when(d.claude.ends)+'.':''):'Not connected yet.';$('claudestate').className='small '+(d.claude.ok?'good':'warn');
+  const a=d.robinhood.account;$('rhstate').textContent=a?`Connected. Agentic account ending ${a.last4}, ${usd(a.buying_power)} ready to trade.`:d.robinhood.connected?'Signed in, but no agentic account was found. Open one in Robinhood, then press Check again.':'Not connected yet.';$('rhstate').className='small '+(a?'good':'warn');
+  $('connect').hidden=d.robinhood.connected;$('disconnect').hidden=!d.robinhood.connected;
+  $('papertext').textContent=`Claude trades the live market without spending anything, so you can judge it first. ${d.paper_days} of ${s.paper_days_before_live} trading days done.`;
+  $('topaper').disabled=d.mode==='paper';$('todemo').disabled=d.mode==='demo';$('tolive').disabled=live||d.live_blockers.length>0;$('blockers').replaceChildren(...d.live_blockers.map(b=>el('li',b)));
+  const k=d.record;$('record').textContent=k.trades?`${k.trades} trades, ${k.wins} made money. Total ${usd(k.total)}. Average win ${usd(k.avg_win)}, average loss ${usd(k.avg_loss)}.`:'No finished trades yet.';
+  table($('trades'),k.trades?['Sold','Stock','Type','Result','Why it sold']:[],d.history.map(t=>[when(t.closed_at),t.qty+' '+t.symbol,NAMES[t.strategy]||t.strategy,el('td',(t.pnl>0?'+':'')+usd(t.pnl),cls(t.pnl)),t.exit]));
+  $('lessoncard').hidden=!d.lessons.length;$('lessons').replaceChildren(...d.lessons.map(x=>el('li',x)));
+  if(!formLoaded){formLoaded=true;for(const i of $('form').elements)if(i.name)i.type==='checkbox'?i.checked=s[i.name]:i.value=i.name==='watchlist'?s.watchlist.join(' '):s[i.name]}}
+async function refresh(){draw(await api('/api/status'))}
+async function start(){const s=await (await fetch('/api/session')).json();$('login').hidden=s.signed_in;$('app').hidden=!s.signed_in;
+  if(!s.signed_in){$('logintitle').textContent=s.has_password?'Sign in':'Create a password';$('logintext').textContent=s.has_password?'':'It protects this app, which can trade your money. Use at least 10 characters.';$('pw').focus()}else await refresh()}
+$('loginform').onsubmit=async e=>{e.preventDefault();$('loginerr').textContent='';try{await api('/api/login',{password:$('pw').value});$('pw').value='';await start()}catch(x){$('loginerr').textContent=x.message}};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>tab(b.dataset.go));
+document.querySelectorAll('[data-check]').forEach(b=>b.onclick=()=>act(b,()=>api('/api/check',{})));
+$('run').onclick=e=>act(e.target,()=>api('/api/run',{on:!S.running}));
+$('sell').onclick=async e=>{if(await ask('Sell everything?','Sells every stock this app bought and stops new trades. If the market is closed, it sells at the next open.','Sell everything'))act(e.target,()=>api('/api/sell-everything',{}))};
+$('connect').onclick=e=>{const w=open('','_blank');act(e.target,async()=>{try{const d=await api('/api/robinhood/connect',{});w?w.location=d.url:location=d.url}catch(x){w&&w.close();throw x}})};
+$('disconnect').onclick=e=>act(e.target,()=>api('/api/robinhood/disconnect',{}));
+$('paste').onclick=e=>act(e.target,async()=>{await api('/api/robinhood/paste',{url:$('pasted').value});$('pasted').value=''});
+$('topaper').onclick=e=>act(e.target,()=>api('/api/mode',{mode:'paper'}));$('todemo').onclick=e=>act(e.target,()=>api('/api/mode',{mode:'demo'}));
+$('tolive').onclick=async e=>{const s=S.settings;if(await ask('Trade real money?',`Claude will buy and sell by itself with up to ${usd(s.trading_budget)}. It aims to stop at ${usd(s.daily_loss_limit)} lost in a day, but fast drops can cost more. Practice results: ${S.mode==='paper'?usd(S.record.total)+' over '+S.record.trades+' trades':'switch to practice to see them'}.`,'Use real money',true))act(e.target,()=>api('/api/mode',{mode:'live',confirm:$('asktext').value.trim()}))};
+$('form').onsubmit=async e=>{e.preventDefault();$('formerr').textContent='';const b={};for(const i of e.target.elements)if(i.name)b[i.name]=i.type==='checkbox'?i.checked:i.type==='number'?Number(i.value):i.name==='watchlist'?i.value.split(/[\s,]+/).filter(Boolean):i.value;
+  try{await api('/api/settings',b);localStorage.limits='1';toast('Limits saved');await refresh()}catch(x){$('formerr').textContent=x.message}};
+tab('home');start().catch(()=>{});setInterval(()=>{if(!$('app').hidden&&!document.hidden)refresh().catch(()=>{})},3000);
+</script>
+</html>
